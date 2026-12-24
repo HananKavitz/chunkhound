@@ -4,9 +4,10 @@ Source of truth: <https://github.com/chunkhound/chunkhound/wiki/Pluggable-OAuth-
 (revision: HananKavitzAmat, 24 Dec 2026). This document is self-contained: a coder
 should not need to open the wiki.
 
-Repo state this spec was written against: branch `auth-core-fix` on the fork
-`HananKavitz/chunkhound` (head `23b662e6`), base `origin/main`. Phase A (auth core)
-is already implemented there and is open as PR #745.
+Repo state: **Phase A (the auth core, wiki steps 1–3 + 5) is already merged into
+`origin/main`** as `2bfa5852` — PR #745 *"feat(auth): provider-agnostic authentication
+core (Delivery 1)"*, merged 24 Dec 2026. Base Phase B work on `origin/main`. The local
+`auth-core-fix` branch is fully merged and can be ignored; do not branch off it.
 
 ---
 
@@ -42,7 +43,7 @@ Two attribution conflicts are real and are handled explicitly rather than guesse
 
 ## 1. What already exists (do not re-implement)
 
-Verified on `auth-core-fix`:
+Verified on `origin/main` (`2bfa5852`):
 
 | Path | State |
 | --- | --- |
@@ -53,6 +54,10 @@ Verified on `auth-core-fix`:
 | `chunkhound/auth/registry.py` | `register_auth_provider`, `get_auth_provider`, `registered_auth_providers`, `discover_entry_point_providers`, `UnknownAuthProviderError` (already lists registered names), `ENTRY_POINT_GROUP = "chunkhound.auth_providers"`. |
 | `tests/auth/` | `test_auth_core.py`, `test_auth_oauth.py`, `test_auth_token_store.py`. |
 | `pyproject.toml` | `httpx>=0.28.1`, `filelock>=3.20.3,<4`. **No `authlib`.** |
+
+Also already shipped and reusable: `chunkhound/utils/atomic_write.py`
+(`write_json_atomically`, used by the store), `TokenStore.has_credential()`, and the
+sync/async lock pair. Reuse them; do not re-implement.
 
 Missing for Phase B: `chunkhound/auth/truefoundry.py`, the `truefoundry` registry
 entry, `resolve_auth`, the three new `LLMConfig` fields + validation, env/CLI flags,
@@ -203,7 +208,7 @@ criterion. Sub-items are numbered `R<n>.<m>`.
 | # | Statement | File target | Acceptance criterion |
 | --- | --- | --- | --- |
 | R5.1 | Shared fake server fixture | `tests/auth/` fixture module (e.g. `tests/auth/conftest.py`) or `tests/fixtures/` | A reusable fake that serves `POST .../oauth2/device-authorize` and `POST .../oauth2/token`, using `httpx.MockTransport` (the wiki: "Only the TrueFoundry server is faked"), supporting: pending 202 then success, rotation, rejection of a spent refresh token, an unsafe verification URL, and an always-pending variant for the timeout test. Reused by R1's tests and available to the Phase C CLI tests |
-| R5.2 | Authlib decision recorded | `pyproject.toml` / a comment | Already resolved on `auth-core-fix`: **Authlib is not used**; plain `httpx` plus the hand-written base class. Do not add `authlib` back. `filelock` is already a dependency. No code change expected |
+| R5.2 | Authlib decision recorded | `pyproject.toml` / a comment | Already resolved upstream in PR #745: **Authlib is not used**; plain `httpx` plus the hand-written base class. Do not add `authlib` back. `filelock` is already a dependency. No code change expected |
 
 ---
 
@@ -234,7 +239,7 @@ the `chunkhound-development` skill before quoting a test count.
 
 ## 5. Out of scope (do not implement — other phases)
 
-**Phase A (steps 0–3) — done, `auth-core-fix`:** `AuthProvider` / `AuthRequiredError`
+**Phase A (steps 0–3) — done, merged to `origin/main` as `2bfa5852`:** `AuthProvider` / `AuthRequiredError`
 / `ApiKeyAuth`; token store (0600, atomic write, file lock); `DeviceFlowOAuthProvider`
 (expiry buffer, locking, one refresh under concurrency, login hint on expiry).
 
